@@ -7,7 +7,7 @@ on:
 
 jobs:
   frontend:
-    name: Frontend (lint + test)
+    name: Frontend (lint + typecheck + test + audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -21,10 +21,13 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
 
   backend:
-    name: Backend (lint + test)
+    name: Backend (lint + typecheck + test + audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,4 +41,17 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t cleanstreet-backend ./backend
+      - name: Build frontend image
+        run: docker build -t cleanstreet-frontend ./frontend
