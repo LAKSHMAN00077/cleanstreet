@@ -1,29 +1,28 @@
-const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 };
+const pino = require('pino');
 
-const configuredLevel =
-  LEVELS[process.env.LOG_LEVEL] ||
-  (process.env.NODE_ENV === 'production' ? LEVELS.info : LEVELS.debug);
+const level =
+  process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug');
 
-function write(level, message, meta = {}) {
-  if (LEVELS[level] < configuredLevel) return;
-  const entry = JSON.stringify({
-    level,
-    time: new Date().toISOString(),
-    message,
-    ...meta,
-  });
-  if (level === 'error') {
-    process.stderr.write(`${entry}\n`);
-  } else {
-    process.stdout.write(`${entry}\n`);
-  }
+const pinoLogger = pino({
+  level,
+  base: undefined,
+  timestamp: pino.stdTimeFunctions.isoTime,
+  formatters: {
+    level(label) {
+      return { level: label };
+    },
+  },
+});
+
+function wrap(fn) {
+  return (message, meta) => (meta ? fn(meta, message) : fn(message));
 }
 
 const logger = {
-  debug: (message, meta) => write('debug', message, meta),
-  info: (message, meta) => write('info', message, meta),
-  warn: (message, meta) => write('warn', message, meta),
-  error: (message, meta) => write('error', message, meta),
+  debug: wrap(pinoLogger.debug.bind(pinoLogger)),
+  info: wrap(pinoLogger.info.bind(pinoLogger)),
+  warn: wrap(pinoLogger.warn.bind(pinoLogger)),
+  error: wrap(pinoLogger.error.bind(pinoLogger)),
 };
 
 module.exports = logger;
