@@ -26,7 +26,10 @@ dashboard for tracking your submissions, and an admin console for managing every
 | Frontend | React 18, Vite, React Router, Axios                         |
 | Backend  | Node.js 20+, Express, Mongoose (MongoDB), Cloudinary SDK    |
 | Testing  | Vitest + React Testing Library (frontend), Jest + Supertest (backend) |
-| Tooling  | ESLint, Prettier, GitHub Actions CI                         |
+| Tooling  | ESLint, Prettier, TypeScript (typechecking via JSDoc), Zod, Pino, Docker, GitHub Actions CI |
+
+Both packages are typechecked with `tsc --noEmit` (`npm run typecheck`) using JSDoc annotations,
+validated with Zod schemas on the server, and log structured JSON via Pino.
 
 ## Folder structure
 
@@ -107,18 +110,43 @@ Both suites run fully offline: backend tests mock the database models, frontend 
 and render tests. No Cloudinary/MongoDB accounts are needed.
 
 ```bash
-cd backend && npm test       # Jest + Supertest
-cd frontend && npm test      # Vitest + React Testing Library
+cd backend && npm test            # Jest + Supertest
+cd frontend && npm test           # Vitest + React Testing Library
+
+cd backend && npm run test:coverage   # with coverage thresholds enforced
+cd frontend && npm run test:coverage  # with coverage thresholds enforced
+
+cd backend && npm run typecheck   # tsc --noEmit over JSDoc-typed sources
+cd frontend && npm run typecheck
 ```
 
-## Linting
+Coverage minimums (enforced in CI): backend ≥70% statements/lines and functions, ≥60% branches;
+frontend ≥60% statements/lines/functions, ≥50% branches.
+
+## Linting & dependency audit
 
 ```bash
 cd backend && npm run lint
 cd frontend && npm run lint
 ```
 
-CI runs lint + tests for both packages on every push and pull request (`.github/workflows/ci.yml`).
+CI runs lint, typecheck, tests with coverage, and `npm audit --audit-level=high` for both packages
+on every push and pull request (`.github/workflows/ci.yml`). Dependabot keeps npm dependencies and
+GitHub Actions updated weekly (`.github/dependabot.yml`).
+
+## Running with Docker
+
+The full stack (MongoDB + API + web) starts with one command:
+
+```bash
+docker compose up --build
+```
+
+- Web app: http://localhost:8080
+- API health check: http://localhost:5000/health
+
+Cloudinary/Roboflow keys can be provided via environment variables when launching compose; image
+upload is optional for local development.
 
 ## Contributing
 
