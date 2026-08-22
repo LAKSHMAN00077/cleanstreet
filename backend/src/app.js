@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const helmet = require('helmet');
+const helmet = /** @type {any} */ (require('helmet'));
 const routes = require('./routes');
 const metrics = require('./utils/metrics');
 const { requestLogger } = require('./middleware/requestLogger');
@@ -12,7 +12,7 @@ function createApp() {
 
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: env.NODE_ENV === 'production' ? undefined : true }));
+  app.use(/** @type {any} */ (cors({ origin: env.NODE_ENV === 'production' ? undefined : true })));
   app.use(express.json({ limit: '10mb' }));
   app.use(requestLogger);
 

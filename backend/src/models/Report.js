@@ -15,4 +15,3 @@ const reportSchema = new mongoose.Schema(
 );
 
 module.exports = mongoose.model('Report', reportSchema);
-module.exports.REPORT_STATUSES = REPORT_STATUSES;

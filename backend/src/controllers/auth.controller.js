@@ -1,29 +1,26 @@
 const User = require('../models/User');
 const logger = require('../utils/logger');
 const { signToken } = require('../utils/tokens');
-const { requireFields, requireMinLength } = require('../middleware/validate');
+const { hashPassword, comparePassword } = require('../utils/password');
+const { registerSchema, loginSchema, parse, httpError } = require('../middleware/validate');
 
 async function handleRegister(req, res, next) {
   try {
-    requireFields(req.body, ['name', 'email', 'password']);
-    requireMinLength(req.body, 'password', 8);
+    const data = parse(registerSchema, req.body);
 
-    const existing = await User.findOne({ email: req.body.email.toLowerCase().trim() });
+    const existing = await User.findOne({ email: data.email });
     if (existing) {
-      const error = new Error('An account with this email already exists');
-      error.status = 409;
-      error.code = 'conflict';
-      throw error;
+      throw httpError(409, 'conflict', 'An account with this email already exists');
     }
 
-    const passwordHash = await User.hashPassword(req.body.password);
+    const passwordHash = await hashPassword(data.password);
     const user = await User.create({
-      name: req.body.name.trim(),
-      email: req.body.email.toLowerCase().trim(),
+      name: data.name,
+      email: data.email,
       passwordHash,
     });
 
-    logger.info('user_registered', { userId: user._id.toString() });
+    logger.info({ userId: user._id.toString() }, 'user_registered');
     return res.status(201).json({
       token: signToken(user),
       user: { id: user._id, name: user.name, email: user.email, role: user.role },
@@ -35,15 +32,12 @@ async function handleRegister(req, res, next) {
 
 async function handleLogin(req, res, next) {
   try {
-    requireFields(req.body, ['email', 'password']);
-    const user = await User.findOne({ email: req.body.email.toLowerCase().trim() });
-    if (!user || !(await user.comparePassword(req.body.password))) {
-      const error = new Error('Invalid email or password');
-      error.status = 401;
-      error.code = 'unauthorized';
-      throw error;
+    const data = parse(loginSchema, req.body);
+    const user = await User.findOne({ email: data.email });
+    if (!user || !(await comparePassword(user.passwordHash, data.password))) {
+      throw httpError(401, 'unauthorized', 'Invalid email or password');
     }
-    logger.info('user_login', { userId: user._id.toString() });
+    logger.info({ userId: user._id.toString() }, 'user_login');
     return res.json({
       token: signToken(user),
       user: { id: user._id, name: user.name, email: user.email, role: user.role },

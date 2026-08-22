@@ -1,5 +1,5 @@
-const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
+const { comparePassword } = require('../utils/password');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -15,15 +15,8 @@ const userSchema = new mongoose.Schema(
 
 userSchema.path('email').validate((value) => EMAIL_RE.test(value), 'Invalid email address');
 
-userSchema.methods.comparePassword = function comparePassword(plain) {
-  return bcrypt.compare(plain, this.passwordHash);
-};
-
-userSchema.statics.hashPassword = function hashPassword(plain) {
-  if (!plain || plain.length < 8) {
-    throw new Error('Password must be at least 8 characters');
-  }
-  return bcrypt.hash(plain, 10);
+userSchema.methods.matchesPassword = function matchesPassword(plain) {
+  return comparePassword(this.passwordHash, plain);
 };
 
 module.exports = mongoose.model('User', userSchema);

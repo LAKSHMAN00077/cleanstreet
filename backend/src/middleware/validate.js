@@ -1,35 +1,82 @@
-const isValidObjectId = (value) => /^[0-9a-fA-F]{24}$/.test(String(value || ''));
+const { z } = require('zod');
 
-function requireFields(body, fields) {
-  const missing = fields.filter((field) => {
-    const value = body[field];
-    return value === undefined || value === null || String(value).trim() === '';
-  });
-  if (missing.length > 0) {
-    const error = new Error(`Missing required field(s): ${missing.join(', ')}`);
-    error.status = 400;
-    error.code = 'validation_error';
-    throw error;
+const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'must be a valid id');
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8).max(128),
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1),
+});
+
+const reportSchema = z.object({
+  title: z.string().trim().min(4).max(120),
+  description: z.string().trim().min(20).max(2000),
+  location: z.string().trim().min(1).max(200),
+  imageUrl: z.string().url(),
+});
+
+const reportStatusSchema = z.object({
+  status: z.enum(['pending', 'in_progress', 'resolved', 'rejected']),
+});
+
+const resetPasswordSchema = z.object({
+  newPassword: z.string().min(8).max(128),
+});
+
+/**
+ * Create an Error carrying an HTTP status and machine-readable code.
+ * @param {number} status
+ * @param {string} code
+ * @param {string} message
+ * @returns {Error & { status: number, code: string, details?: unknown }}
+ */
+function httpError(status, code, message) {
+  const error = /** @type {any} */ (new Error(message));
+  error.status = status;
+  error.code = code;
+  return error;
+}
+
+function validationError(message, details) {
+  const error = httpError(400, 'validation_error', message);
+  if (details) {
+    error.details = details;
   }
+  return error;
+}
+
+function parse(schema, data) {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    const firstIssue = result.error.issues[0];
+    throw validationError(
+      `${firstIssue.path.join('.') || 'body'}: ${firstIssue.message}`,
+      result.error.flatten()
+    );
+  }
+  return result.data;
 }
 
 function requireObjectId(value, label = 'id') {
-  if (!isValidObjectId(value)) {
-    const error = new Error(`Invalid ${label}`);
-    error.status = 400;
-    error.code = 'validation_error';
-    throw error;
+  const result = objectIdSchema.safeParse(value);
+  if (!result.success) {
+    throw validationError(`Invalid ${label}`);
   }
+  return value;
 }
 
-function requireMinLength(body, field, min) {
-  const value = body[field];
-  if (typeof value === 'string' && value.trim().length < min) {
-    const error = new Error(`${field} must be at least ${min} characters`);
-    error.status = 400;
-    error.code = 'validation_error';
-    throw error;
-  }
-}
-
-module.exports = { requireFields, requireObjectId, requireMinLength, isValidObjectId };
+module.exports = {
+  registerSchema,
+  loginSchema,
+  reportSchema,
+  reportStatusSchema,
+  resetPasswordSchema,
+  parse,
+  requireObjectId,
+  httpError,
+};

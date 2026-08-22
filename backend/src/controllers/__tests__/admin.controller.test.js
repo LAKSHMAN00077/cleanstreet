@@ -1,6 +1,7 @@
 jest.mock('../../models/Report');
 jest.mock('../../models/User');
 jest.mock('../../utils/logger');
+jest.mock('../../utils/password');
 
 const Report = require('../../models/Report');
 const User = require('../../models/User');
@@ -132,7 +133,8 @@ describe('handleAdminResetPassword', () => {
   it('returns 200 and saves the new password hash for a valid request', async () => {
     const save = jest.fn().mockResolvedValue();
     User.findById.mockResolvedValue({ _id: 'f'.repeat(24), save, passwordHash: '' });
-    User.hashPassword = jest.fn().mockResolvedValue('hashed-value');
+    const { hashPassword } = require('../../utils/password');
+    hashPassword.mockResolvedValue('hashed-value');
     const res = mockRes();
     const next = jest.fn();
     await handleAdminResetPassword(

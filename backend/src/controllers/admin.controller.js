@@ -1,12 +1,21 @@
 const Report = require('../models/Report');
 const User = require('../models/User');
 const logger = require('../utils/logger');
-const { requireObjectId, requireFields } = require('../middleware/validate');
+const { hashPassword } = require('../utils/password');
+const {
+  reportStatusSchema,
+  resetPasswordSchema,
+  parse,
+  requireObjectId,
+  httpError,
+} = require('../middleware/validate');
 
 async function handleAdminListReports(req, res, next) {
   try {
     const filter = req.query.status ? { status: req.query.status } : {};
-    const reports = await Report.find(filter).populate('reportedBy', 'name email').sort({ createdAt: -1 });
+    const reports = await Report.find(filter)
+      .populate('reportedBy', 'name email')
+      .sort({ createdAt: -1 });
     return res.json(reports);
   } catch (err) {
     return next(err);
@@ -15,24 +24,24 @@ async function handleAdminListReports(req, res, next) {
 
 async function handleAdminUpdateReportStatus(req, res, next) {
   try {
-    requireFields(req.body, ['status']);
+    const data = parse(reportStatusSchema, req.body);
     requireObjectId(req.params.id, 'report id');
     const report = await Report.findByIdAndUpdate(
       req.params.id,
-      { status: req.body.status },
+      { status: data.status },
       { new: true, runValidators: true }
     );
     if (!report) {
-      const error = new Error('Report not found');
-      error.status = 404;
-      error.code = 'not_found';
-      throw error;
+      throw httpError(404, 'not_found', 'Report not found');
     }
-    logger.info('admin_report_status_updated', {
-      reportId: report._id.toString(),
-      status: report.status,
-      actorId: req.user._id.toString(),
-    });
+    logger.info(
+      {
+        reportId: report._id.toString(),
+        status: report.status,
+        actorId: req.user._id.toString(),
+      },
+      'admin_report_status_updated'
+    );
     return res.json(report);
   } catch (err) {
     return next(err);
@@ -44,16 +53,10 @@ async function handleAdminDeleteReport(req, res, next) {
     requireObjectId(req.params.id, 'report id');
     const report = await Report.findById(req.params.id);
     if (!report) {
-      const error = new Error('Report not found');
-      error.status = 404;
-      error.code = 'not_found';
-      throw error;
+      throw httpError(404, 'not_found', 'Report not found');
     }
     await report.deleteOne();
-    logger.info('admin_report_deleted', {
-      reportId: req.params.id,
-      actorId: req.user._id.toString(),
-    });
+    logger.info({ reportId: req.params.id, actorId: req.user._id.toString() }, 'admin_report_deleted');
     return res.json({ message: 'Report deleted' });
   } catch (err) {
     return next(err);
@@ -71,26 +74,18 @@ async function handleAdminListUsers(req, res, next) {
 
 async function handleAdminResetPassword(req, res, next) {
   try {
+    const data = parse(resetPasswordSchema, req.body);
     requireObjectId(req.params.id, 'user id');
-    if (typeof req.body.newPassword !== 'string' || req.body.newPassword.length < 8) {
-      const error = new Error('newPassword must be a string of at least 8 characters');
-      error.status = 400;
-      error.code = 'validation_error';
-      throw error;
-    }
     const user = await User.findById(req.params.id);
     if (!user) {
-      const error = new Error('User not found');
-      error.status = 404;
-      error.code = 'not_found';
-      throw error;
+      throw httpError(404, 'not_found', 'User not found');
     }
-    user.passwordHash = await User.hashPassword(req.body.newPassword);
+    user.passwordHash = await hashPassword(data.newPassword);
     await user.save();
-    logger.info('admin_password_reset', {
-      userId: user._id.toString(),
-      actorId: req.user._id.toString(),
-    });
+    logger.info(
+      { userId: user._id.toString(), actorId: req.user._id.toString() },
+      'admin_password_reset'
+    );
     return res.json({ message: 'Password updated' });
   } catch (err) {
     return next(err);
@@ -102,13 +97,10 @@ async function handleAdminDeleteUser(req, res, next) {
     requireObjectId(req.params.id, 'user id');
     const user = await User.findByIdAndDelete(req.params.id);
     if (!user) {
-      const error = new Error('User not found');
-      error.status = 404;
-      error.code = 'not_found';
-      throw error;
+      throw httpError(404, 'not_found', 'User not found');
     }
     await Report.deleteMany({ reportedBy: user._id });
-    logger.info('admin_user_deleted', { userId: req.params.id, actorId: req.user._id.toString() });
+    logger.info({ userId: req.params.id, actorId: req.user._id.toString() }, 'admin_user_deleted');
     return res.json({ message: 'User and their reports deleted' });
   } catch (err) {
     return next(err);
