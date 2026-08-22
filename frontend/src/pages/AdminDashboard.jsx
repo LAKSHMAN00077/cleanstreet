@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import ReportsTable from '../components/admin/ReportsTable';
 
 export default function AdminDashboard() {
-  const [reports, setReports] = useState([]);
+  const [reports, setReports] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 

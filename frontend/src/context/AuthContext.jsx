@@ -4,7 +4,7 @@ import { logger } from '../lib/logger';
 
 const TOKEN_KEY = 'cleanstreet_token';
 
-const AuthContext = createContext(null);
+const AuthContext = createContext(/** @type {any} */ (null));
 
 function readStoredUser() {
   try {

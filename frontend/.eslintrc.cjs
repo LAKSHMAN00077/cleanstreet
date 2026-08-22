@@ -19,7 +19,7 @@ module.exports = {
     {
       files: ['**/__tests__/**/*.{js,jsx}', 'src/lib/logger.js'],
       env: { node: true },
-      rules: { 'no-console': 'off' },
+      rules: { 'no-console': 'off', 'no-unused-vars': 'off' },
     },
   ],
 };

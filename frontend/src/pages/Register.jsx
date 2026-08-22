@@ -6,13 +6,24 @@ export default function Register() {
   const { register, loading, error } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [validationError, setValidationError] = useState(/** @type {string | null} */ (null));
 
   function updateField(field) {
     return (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
   }
 
+  function validate({ name, email, password }) {
+    if (!name || name.trim().length < 2) return 'Name must be at least 2 characters';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a valid email address';
+    if (!password || password.length < 8) return 'Password must be at least 8 characters';
+    return null;
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+    const invalid = validate(form);
+    setValidationError(invalid);
+    if (invalid) return;
     try {
       await register(form);
       navigate('/dashboard');
@@ -50,6 +61,11 @@ export default function Register() {
             onChange={updateField('password')}
           />
         </div>
+        {validationError && (
+          <p className="field-error" role="alert">
+            {validationError}
+          </p>
+        )}
         {error && (
           <p className="field-error" role="alert">
             {error}

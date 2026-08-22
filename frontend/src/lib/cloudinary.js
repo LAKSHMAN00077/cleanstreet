@@ -1,12 +1,19 @@
 import { logger } from './logger';
 
-const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+function uploadConfig() {
+  return {
+    cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+    uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+  };
+}
 
 export async function uploadReportImage(file) {
-  if (!CLOUD_NAME || !UPLOAD_PRESET) {
-    const error = new Error(
-      'Image upload is not configured. Set VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET.'
+  const { cloudName, uploadPreset } = uploadConfig();
+  if (!cloudName || !uploadPreset) {
+    const error = /** @type {any} */ (
+      new Error(
+        'Image upload is not configured. Set VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET.'
+      )
     );
     error.code = 'upload_not_configured';
     throw error;
@@ -14,10 +21,10 @@ export async function uploadReportImage(file) {
 
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('upload_preset', UPLOAD_PRESET);
+  formData.append('upload_preset', uploadPreset);
 
   try {
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
       method: 'POST',
       body: formData,
     });

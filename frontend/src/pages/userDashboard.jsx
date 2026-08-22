@@ -15,7 +15,7 @@ const STATUS_LABELS = {
 
 export default function UserDashboard() {
   const { user, logout } = useAuth();
-  const [reports, setReports] = useState([]);
+  const [reports, setReports] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);

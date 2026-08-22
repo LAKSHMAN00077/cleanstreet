@@ -6,7 +6,9 @@ const MIN_LENGTH = 8;
 
 export default function PasswordUpdateModal({ open, onClose }) {
   const [password, setPassword] = useState('');
-  const [status, setStatus] = useState(null);
+  const [status, setStatus] = useState(
+    /** @type {{ type: string, message: string } | null} */ (null)
+  );
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;

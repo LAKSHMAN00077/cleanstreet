@@ -7,8 +7,8 @@ import { validateReportForm } from '../lib/validation';
 export default function CreateReport() {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
-  const [image, setImage] = useState(null);
-  const [errors, setErrors] = useState({});
+  const [image, setImage] = useState(/** @type {File | null} */ (null));
+  const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [serverError, setServerError] = useState(null);
